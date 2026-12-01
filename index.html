@@ -64,7 +64,7 @@ h1 .italic { font-style:italic; color:var(--green); }
 /* Topic tiles */
 .topics { padding:0 0 46px; }
 .topics-title { margin:0 0 14px; font-family:var(--sans); font-size:11px; font-weight:650; letter-spacing:.12em; text-transform:uppercase; }
-.topic-list { display:grid; grid-template-columns:repeat(4,minmax(0,1fr)); gap:14px; margin:0; padding:0; list-style:none; }
+.topic-list { display:grid; grid-template-columns:repeat(5,minmax(0,1fr)); gap:14px; margin:0; padding:0; list-style:none; }
 .topic { position:relative; display:flex; flex-direction:column; height:100%; padding:18px 18px 16px; background:var(--panel); border:1px solid var(--line); border-radius:6px; text-decoration:none; transition:border-color .2s ease, transform .2s ease; }
 .topic:hover { border-color:#8fae9c; transform:translateY(-2px); }
 .topic-num { font:11px var(--mono); color:var(--green); }
@@ -159,8 +159,8 @@ h1 .italic { font-style:italic; color:var(--green); }
       <h1><span>Interactive</span> <span class="italic">Research Methods</span> <span>Studio</span></h1>
       <p class="subtitle">Each demo takes one idea, lets you change the inputs, and shows what follows. They run in the browser, so they can be opened in class without installing anything.</p>
       <ul class="facts" aria-label="Collection summary">
-        <li><strong>17</strong> demos</li>
-        <li><strong>4</strong> topics</li>
+        <li><strong>18</strong> demos</li>
+        <li><strong>5</strong> topics</li>
       </ul>
     </div>
     <div class="hero-art"><svg class="hero-plot" viewBox="0 0 480 380" fill="none" aria-hidden="true" focusable="false">
@@ -183,26 +183,27 @@ h1 .italic { font-style:italic; color:var(--green); }
     <section class="topics" id="topics" aria-labelledby="topics-title">
       <h2 class="topics-title" id="topics-title">Browse by Topic</h2>
       <ul class="topic-list">
+      <li><a class="topic" href="#foundations"><span class="topic-num">01</span><span class="topic-name">Statistical Foundations</span><span class="topic-blurb">Build intuition for variability and statistical assumptions.</span><span class="topic-count">1 demo</span></a></li>
       <li><a class="topic" href="#inference">
-        <span class="topic-num">01</span>
+        <span class="topic-num">02</span>
         <span class="topic-name">Statistical Inference</span>
         <span class="topic-blurb">What p-values, intervals, and error rates tell you, and what they do not.</span>
         <span class="topic-count">4 demos</span>
       </a></li>
       <li><a class="topic" href="#regression">
-        <span class="topic-num">02</span>
+        <span class="topic-num">03</span>
         <span class="topic-name">Regression &amp; Research Designs</span>
         <span class="topic-blurb">Interactions, confounding, mediation, and how a design shapes the conclusion.</span>
         <span class="topic-count">5 demos</span>
       </a></li>
       <li><a class="topic" href="#measurement">
-        <span class="topic-num">03</span>
+        <span class="topic-num">04</span>
         <span class="topic-name">Measurement &amp; Reliability</span>
         <span class="topic-blurb">How measurement error and item properties shape the scores you analyze.</span>
         <span class="topic-count">3 demos</span>
       </a></li>
       <li><a class="topic" href="#factor-analysis">
-        <span class="topic-num">04</span>
+        <span class="topic-num">05</span>
         <span class="topic-name">Factor Analysis &amp; SEM</span>
         <span class="topic-blurb">How latent factors are found, rotated, and compared across groups.</span>
         <span class="topic-count">5 demos</span>
@@ -210,9 +211,12 @@ h1 .italic { font-style:italic; color:var(--green); }
       </ul>
     </section>
 
-    <section class="topic-section" id="inference" aria-labelledby="inference-title">
+    <section class="topic-section" id="foundations" aria-labelledby="foundations-title">
+<header class="section-head"><p class="section-num">01</p><div><h2 id="foundations-title">Statistical Foundations</h2><p class="section-blurb">Build intuition for variability and statistical assumptions before choosing a test.</p></div><a class="to-top" href="#topics">All Topics ↑</a></header>
+<div class="grid"><article class="card"><div class="thumb" aria-hidden="true"><svg viewBox="0 0 480 230" fill="none"><path d="M50 85H430M50 175H430" stroke="#9bada8"/><path d="M240 30V185" stroke="#769582" stroke-dasharray="5 5"/><g fill="#176e60"><circle cx="200" cy="70" r="6"/><circle cx="220" cy="70" r="6"/><circle cx="240" cy="70" r="6"/><circle cx="260" cy="70" r="6"/><circle cx="280" cy="70" r="6"/></g><g fill="#9a6644"><circle cx="80" cy="160" r="6"/><circle cx="160" cy="160" r="6"/><circle cx="240" cy="160" r="6"/><circle cx="320" cy="160" r="6"/><circle cx="400" cy="160" r="6"/></g><text x="240" y="211" text-anchor="middle" fill="#52665b" font-size="12">Same mean · different variance</text></svg></div><div class="card-body"><p class="card-label">Variance &amp; Assumptions</p><h3><a href="./variance-assumptions.html">Understanding Variance &amp; Statistical Assumptions</a></h3><p class="card-desc">Change score spread, compare group variances, explore sphericity and see how epsilon corrects degrees of freedom.</p><span class="card-open" aria-hidden="true">Open Demo <span>→</span></span></div></article></div></section>
+<section class="topic-section" id="inference" aria-labelledby="inference-title">
       <header class="section-head">
-        <p class="section-num">01</p>
+        <p class="section-num">02</p>
         <div>
           <h2 id="inference-title">Statistical Inference</h2>
           <p class="section-blurb">What p-values, intervals, and error rates tell you, and what they do not.</p>
@@ -290,7 +294,7 @@ h1 .italic { font-style:italic; color:var(--green); }
     </section>
     <section class="topic-section" id="regression" aria-labelledby="regression-title">
       <header class="section-head">
-        <p class="section-num">02</p>
+        <p class="section-num">03</p>
         <div>
           <h2 id="regression-title">Regression &amp; Research Designs</h2>
           <p class="section-blurb">Interactions, confounding, mediation, and how a design shapes the conclusion.</p>
@@ -365,7 +369,7 @@ h1 .italic { font-style:italic; color:var(--green); }
     </section>
     <section class="topic-section" id="measurement" aria-labelledby="measurement-title">
       <header class="section-head">
-        <p class="section-num">03</p>
+        <p class="section-num">04</p>
         <div>
           <h2 id="measurement-title">Measurement &amp; Reliability</h2>
           <p class="section-blurb">How measurement error and item properties shape the scores you analyze.</p>
@@ -431,7 +435,7 @@ h1 .italic { font-style:italic; color:var(--green); }
     </section>
     <section class="topic-section" id="factor-analysis" aria-labelledby="factor-analysis-title">
       <header class="section-head">
-        <p class="section-num">04</p>
+        <p class="section-num">05</p>
         <div>
           <h2 id="factor-analysis-title">Factor Analysis &amp; SEM</h2>
           <p class="section-blurb">How latent factors are found, rotated, and compared across groups.</p>
