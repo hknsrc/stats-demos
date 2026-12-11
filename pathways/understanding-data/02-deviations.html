@@ -1,0 +1,613 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>How far are observations from the average? · Deviations · Understanding Data</title>
+<meta name="description" content="Interactive lab: measure each sprinter's signed distance from the mean and discover why deviations from the mean always add up to zero.">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='6' fill='%23f6f5ef'/%3E%3Cpath d='M16 5V27' stroke='%23243d32' stroke-dasharray='3 2'/%3E%3Cpath d='M15 11H7M17 21H26' stroke-width='2.5' stroke='%2300806a'/%3E%3Cpath d='M17 21H26' stroke-width='2.5' stroke='%23b35a1f'/%3E%3Ccircle cx='6' cy='11' r='2.6' fill='%232f5a4c'/%3E%3Ccircle cx='27' cy='21' r='2.6' fill='%232f5a4c'/%3E%3C/svg%3E">
+<link rel="stylesheet" href="../../assets/lab.css">
+<style>
+  .chart svg:not(.reveal) .dev-only { display:none; }
+  .row-label { fill:var(--muted); font-size:12px; font-variant-numeric:tabular-nums; }
+  .dev-num { fill:var(--ink); font-size:12.5px; font-weight:650; font-variant-numeric:tabular-nums; }
+  .panel-title { fill:var(--ink); font-size:13px; font-weight:700; }
+  .total-num { fill:var(--ink); font-size:13px; font-weight:750; font-variant-numeric:tabular-nums; }
+  .mean-line { stroke:var(--ink); stroke-width:1.5; stroke-dasharray:4 3; }
+  .mean-line.faint { opacity:.35; }
+  .target-line { stroke:var(--ink); stroke-width:2; }
+  .dev { stroke-width:3; }
+  .bridge-mini text { font-size:13px; fill:var(--ink); }
+</style>
+</head>
+<body>
+<a class="skip" href="#lab">Skip to the lab</a>
+<div class="shell">
+  <header class="topbar">
+    <a href="./index.html">← Understanding Data</a>
+    <span class="where">Module 2 of 6 · Deviations</span>
+  </header>
+  <nav class="pathway" aria-label="Understanding Data modules">
+    <ol>
+      <li><a href="01-mean.html"><span class="num">1</span>Mean</a></li>
+      <li><a href="02-deviations.html" aria-current="page"><span class="num">2</span>Deviations</a></li>
+      <li><span class="mod"><span class="num">3</span>Sum of squares<span class="soon">In development</span></span></li>
+      <li><span class="mod"><span class="num">4</span>Variance<span class="soon">In development</span></span></li>
+      <li><span class="mod"><span class="num">5</span>Standard deviation<span class="soon">In development</span></span></li>
+      <li><span class="mod"><span class="num">6</span>z-scores<span class="soon">In development</span></span></li>
+    </ol>
+  </nav>
+
+  <main>
+    <section class="hero" aria-labelledby="page-title">
+      <p class="eyebrow">Understanding Data · Module 2</p>
+      <h1 id="page-title">How far are observations from the average?</h1>
+      <p class="intro">Two sprint squads balance at the same mean, 3.33 s, but squad B is clearly more spread out. Can we measure that by adding up how far each sprinter is from the mean?</p>
+      <a class="jump" href="#transfer">Already comfortable with deviations? Go straight to the transfer questions ↓</a>
+    </section>
+
+    <section class="module" id="lab" aria-label="Deviations lab">
+      <nav class="steps" aria-label="Lab steps">
+        <button type="button" data-step="0"><span class="step-num">1.</span>Problem &amp; prediction</button>
+        <button type="button" data-step="1"><span class="step-num">2.</span>Experiment</button>
+        <button type="button" data-step="2"><span class="step-num">3.</span>Discover</button>
+      </nav>
+      <div class="workspace">
+        <div class="figure-pane">
+          <div class="toolbar">
+            <fieldset class="segmented" id="ref-mode" hidden>
+              <legend>Measure distances from</legend>
+              <label><input type="radio" name="ref" value="mean" checked> Each squad's mean</label>
+              <label><input type="radio" name="ref" value="fixed"> A fixed target time</label>
+            </fieldset>
+            <button type="button" class="btn small" id="reset-data" data-from="1" hidden>Reset times</button>
+          </div>
+          <figure>
+            <figcaption id="chart-title">Two squads of seven sprinters: 20-m times and distances from the mean</figcaption>
+            <div class="chart" id="chart"></div>
+            <p class="sr-only" id="chart-desc"></p>
+            <div class="legend">
+              <span><i class="key dot" aria-hidden="true"></i>One sprinter</span>
+              <span><i class="key ref" aria-hidden="true"></i>Squad mean (x̄)</span>
+              <span class="dev-legend" hidden><i class="key line-low" aria-hidden="true"></i>Faster than the reference (negative, arrow points left)</span>
+              <span class="dev-legend" hidden><i class="key line-high" aria-hidden="true"></i>Slower than the reference (positive, arrow points right)</span>
+            </div>
+            <p class="muted dev-legend" style="font-size:.78rem;margin:6px 0 0" hidden>Total row: all negative deviations laid end to end on the left of the reference line, all positive ones on the right (drawn at half scale). Deviations are rounded to 0.01 s.</p>
+            <details class="table-view">
+              <summary>Show the times and deviations as a table</summary>
+              <div class="table-scroll"><table class="data">
+                <thead><tr><th scope="col">Sprinter</th><th scope="col">Time (s)</th><th scope="col">Deviation (s)</th></tr></thead>
+                <tbody id="table-body"></tbody>
+              </table></div>
+            </details>
+          </figure>
+        </div>
+
+        <section class="side" aria-label="Lab guide">
+          <div data-panel="0">
+            <h2 tabindex="-1">Measure the spread?</h2>
+            <p>Both squads have the same mean, 3.33 s. Squad B is clearly more spread out.</p>
+            <p>A natural idea: for each sprinter, take the <strong>signed distance</strong> from the squad mean (negative if faster, positive if slower) and add these up.</p>
+            <div id="p0-predict"></div>
+            <div class="actions" style="margin-top:10px"><button type="button" class="btn primary" id="reveal" hidden>Show the distances</button></div>
+            <div class="feedback" id="p0-feedback" role="status" aria-live="polite"></div>
+          </div>
+
+          <div data-panel="1" hidden>
+            <h2 tabindex="-1">Experiment</h2>
+            <p class="muted">Three short investigations. Each one opens the next.</p>
+            <ol class="tasks">
+              <li class="task current" id="t1">
+                <p class="task-title">Try to break the zero</p>
+                <div class="task-body">
+                  <p>Drag any sprinter (or Tab to a dot and use ← →). Can you make either squad's total anything other than 0.00?</p>
+                  <div class="feedback" id="t1-fb" role="status" aria-live="polite"></div>
+                </div>
+              </li>
+              <li class="task todo" id="t2">
+                <p class="task-title">Measure from a fixed time</p>
+                <div class="task-body">
+                  <p>Above the chart, switch to <strong>A fixed target time</strong>. Then drag the target line or a sprinter.</p>
+                  <div class="feedback" id="t2-fb" role="status" aria-live="polite"></div>
+                  <div class="actions"><button type="button" class="btn primary" id="to-t3" hidden>Continue to the last investigation</button></div>
+                </div>
+              </li>
+              <li class="task todo" id="t3">
+                <p class="task-title">The hidden sprinter</p>
+                <div class="task-body">
+                  <p>Sprinter B2's time was lost. Its distance arrow is gone, but the other six deviations are still shown. What must B2's deviation be?</p>
+                  <div class="answer-row">
+                    <label for="answer">B2's deviation (s)</label>
+                    <input id="answer" type="text" inputmode="decimal" autocomplete="off" placeholder="e.g. +0.20">
+                    <button type="button" class="btn primary small" id="check-answer">Check</button>
+                  </div>
+                  <div class="feedback" id="t3-fb" role="status" aria-live="polite"></div>
+                </div>
+              </li>
+            </ol>
+          </div>
+
+          <div data-panel="2" class="discover" hidden>
+            <h2 tabindex="-1">Signed deviations always cancel</h2>
+            <ol>
+              <li><b>A deviation</b> is a value's distance from the mean, with a sign: negative below the mean (faster), positive above it (slower).</li>
+              <li><b>Measured from the mean, deviations add up to exactly zero</b> in every data set, however many values and however spread out. Squad A has four negative and three positive deviations; squad B has three and four. Both cancel.</li>
+              <li><b>So their sum (or average) cannot measure spread.</b> Squads A and B both score 0.00, yet B is far more spread out.</li>
+              <li><b>The information is still there:</b> squad B's arrows are longer. We need a way to combine deviations that stops negatives and positives from cancelling.</li>
+            </ol>
+            <p class="your-pick" id="d-pred" hidden></p>
+            <div class="callout"><b>Only the mean does this.</b> Measured from any other reference time, the signed distances add up to n × (mean − reference). That is the balance point from Module 1 again.</div>
+          </div>
+
+          <div class="nav-buttons">
+            <button type="button" class="btn" data-back>← Back</button>
+            <button type="button" class="btn primary" data-next>Next →</button>
+          </div>
+        </section>
+      </div>
+
+      <div class="math-wrap" data-from="2" hidden>
+        <details class="math" id="math">
+          <summary>Explore the Mathematics <span class="optional">optional</span></summary>
+          <div class="math-body">
+            <div>
+              <h3>A deviation</h3>
+              <div class="formula"><span class="term" data-term="d" aria-label="d i, the deviation of value i">dᵢ</span> = <span class="term" data-term="xi" aria-label="x i, a value">xᵢ</span> − <span class="term" data-term="mean" aria-label="x bar, the mean">x̄</span></div>
+              <p>Each arrow in the chart is one dᵢ: it starts at the mean line and ends at the sprinter.</p>
+              <p class="live" id="live-d"></p>
+            </div>
+            <div>
+              <h3>Why they always cancel</h3>
+              <div class="formula">Σ<span class="term" data-term="d" aria-label="d i">dᵢ</span> = Σ<span class="term" data-term="xi" aria-label="x i">xᵢ</span> − n·<span class="term" data-term="mean" aria-label="x bar">x̄</span> = 0</div>
+              <p>Because x̄ = Σxᵢ ÷ n, the total Σxᵢ is exactly n·x̄. Subtracting x̄ from each of the n values removes n·x̄ altogether, so nothing is left.</p>
+              <p class="live" id="live-sum"></p>
+            </div>
+            <div>
+              <h3>From another reference, and one value that is not free</h3>
+              <div class="formula">Σ(xᵢ − <span class="term" data-term="c" aria-label="c, a fixed reference">c</span>) = n·(x̄ − c)</div>
+              <p>This total is zero only when c = x̄. It tells you how far c is from the mean, not how spread out the data are.</p>
+              <div class="formula">d₇ = −(d₁ + d₂ + ⋯ + d₆)</div>
+              <p>Once six deviations are known, the seventh is fixed. This idea returns when sample variance divides by n − 1.</p>
+              <p class="math-hint">Displayed deviations are rounded to 0.01 s, so adding the shown numbers by hand can be off by ±0.01. Hover over or Tab to a dotted symbol to see it in the chart.</p>
+            </div>
+          </div>
+        </details>
+      </div>
+    </section>
+
+    <noscript><p class="callout">This lab needs JavaScript to draw the chart and run the experiments. The transfer questions also need it.</p></noscript>
+
+    <section class="section" id="transfer" aria-labelledby="transfer-title">
+      <div class="section-head">
+        <div>
+          <p class="eyebrow">Transfer your understanding</p>
+          <h2 id="transfer-title" tabindex="-1">Same idea, new situations</h2>
+          <p>Pick an answer and check it. Every option has its own explanation, right or wrong.</p>
+        </div>
+      </div>
+      <div class="questions" id="questions"></div>
+    </section>
+
+    <section class="bridge" aria-labelledby="bridge-title">
+      <div>
+        <p class="eyebrow">Next problem</p>
+        <h2 id="bridge-title">How do we stop the cancelling?</h2>
+        <p>Negative and positive deviations cancel. Two ways to stop that: ignore the sign (absolute values), or square each deviation. Module 3 compares them and asks why statistics usually squares.</p>
+        <a class="next-link" aria-disabled="true">Module 3 · Sum of squares (in development)</a>
+        <p><a href="./index.html">Back to the pathway overview</a></p>
+      </div>
+      <div id="bridge-chart"></div>
+    </section>
+  </main>
+
+  <footer class="site">
+    <span>Statistics Through Intuition · Interactive Research Methods Studio · Hakan Sarac</span>
+    <span>Illustrative data for teaching. Your predictions and progress stay in this browser.</span>
+  </footer>
+</div>
+
+<script src="../../assets/stats.js"></script>
+<script src="../../assets/lab.js"></script>
+<script src="data.js"></script>
+<script>
+(() => {
+  'use strict';
+  const S = window.LabStats, L = window.Lab, D = window.UD_DATA.deviations;
+  const SQUADS = ['A', 'B'];
+  const ORIG = { A: D.squadA.slice(), B: D.squadB.slice() };
+  const R = 7;
+  const st = {
+    xs: { A: ORIG.A.slice(), B: ORIG.B.slice() },
+    mode: 'mean', c: D.target, stage: 0, revealed: false,
+    pred: null, reason: '', t1: false, t2: false, t3: false,
+    hidden: null, attempts: 0
+  };
+  let G = null, pred = null;
+  L.progress('deviations', 'visited');
+
+  // rows are drawn in order of the original times, so dragging never reshuffles them
+  const ROWS = {};
+  SQUADS.forEach(k => { ROWS[k] = ORIG[k].map((v, i) => ({ v, i })).sort((a, b) => a.v - b.v).map(o => o.i); });
+  const label = (k, i) => k + (ROWS[k].indexOf(i) + 1);
+  const ref = k => st.mode === 'mean' ? S.mean(st.xs[k]) : st.c;
+  const isHidden = (k, i) => st.hidden && st.hidden.k === k && st.hidden.i === i;
+
+  /* ---------------- chart ---------------- */
+  function build(W) {
+    const chart = L.$('#chart');
+    chart.textContent = '';
+    const left = 46, right = W - 62;
+    const x = L.scale(D.min, D.max, left + 6, right - 6);
+    const rowH = 21, top = 34, headH = 26, panelH = headH + 7 * rowH + 34, gap = 16;
+    const axisY = top + 2 * panelH + gap + 4;
+    const axisOpts = { from: D.min, to: D.max, tick: 0.05, labelSteps: [0.1, 0.2], minLabelPx: 34, title: '20-m sprint time (seconds)', leftHint: '← faster', rightHint: 'slower →', decimals: 1 };
+    const H = axisY + L.axisHeight(x, axisOpts) + 6;
+    const svg = L.s('svg', { width: W, height: H, viewBox: '0 0 ' + W + ' ' + H, role: 'group', 'aria-labelledby': 'chart-title', 'aria-describedby': 'chart-desc' });
+    const defs = L.s('defs');
+    [['low', '#00806a'], ['high', '#b35a1f']].forEach(([id, col]) => {
+      const m = L.s('marker', { id: 'head-' + id, viewBox: '0 0 10 10', refX: 8, refY: 5, markerWidth: 5, markerHeight: 5, orient: 'auto-start-reverse' });
+      m.append(L.s('path', { d: 'M0 0 L10 5 L0 10 Z', fill: col }));
+      defs.append(m);
+    });
+    svg.append(defs);
+    svg.append(L.axis(x, axisY, axisOpts));
+
+    const P = {};
+    SQUADS.forEach((k, pi) => {
+      const y0 = top + pi * (panelH + gap);
+      const rowsTop = y0 + headH;
+      const g = L.s('g');
+      g.append(L.s('rect', { x: 0, y: y0 - 4, width: W, height: panelH, fill: pi ? '#f7f8f3' : 'transparent', rx: 6 }));
+      g.append(L.s('text', { class: 'panel-title', x: 4, y: y0 + 14, text: 'Squad ' + k }));
+      g.append(L.s('text', { class: 'row-label dev-only', x: W - 4, y: y0 + 14, 'text-anchor': 'end', text: 'deviation' }));
+      const grid = L.s('g', { class: 'grid' });
+      for (let r = 0; r < 7; r++) grid.append(L.s('line', { x1: left, x2: right, y1: rowsTop + r * rowH + rowH / 2, y2: rowsTop + r * rowH + rowH / 2 }));
+      g.append(grid);
+      const meanLine = L.s('line', { class: 'mean-line', y1: y0 + 2, y2: rowsTop + 7 * rowH, 'data-term-target': 'mean' });
+      const meanText = L.s('text', { class: 'row-label', y: y0 + 14, 'text-anchor': 'start', 'data-term-target': 'mean' });
+      g.append(meanLine, meanText);
+      const rows = {};
+      ROWS[k].forEach((i, r) => {
+        const cy = rowsTop + r * rowH + rowH / 2;
+        const lab = L.s('text', { class: 'row-label', x: left - 8, y: cy + 4, 'text-anchor': 'end', text: k + (r + 1) });
+        const arrow = L.s('line', { class: 'dev dev-only', y1: cy, y2: cy, 'data-term-target': 'd' });
+        const num = L.s('text', { class: 'dev-num dev-only', x: W - 4, y: cy + 4, 'text-anchor': 'end', 'data-term-target': 'd' });
+        const pt = L.s('g', { class: 'pt', 'data-term-target': 'xi' });
+        pt.append(L.s('circle', { class: 'hit', r: 12 }), L.s('circle', { class: 'dot', r: R }));
+        g.append(lab, arrow, num, pt);
+        rows[i] = { cy, lab, arrow, num, pt };
+      });
+      const sumY = rowsTop + 7 * rowH + 17;
+      const sumG = L.s('g', { class: 'dev-only' });
+      sumG.append(L.s('text', { class: 'row-label', x: left - 8, y: sumY + 4, 'text-anchor': 'end', text: 'Total' }));
+      const cx = (left + right) / 2;
+      const barL = L.s('rect', { y: sumY - 6, height: 12, fill: '#00806a', rx: 2 });
+      const barR = L.s('rect', { y: sumY - 6, height: 12, fill: '#b35a1f', rx: 2 });
+      const tick = L.s('line', { y1: sumY - 10, y2: sumY + 10, stroke: '#243d32', 'stroke-width': 1.5 });
+      const negT = L.s('text', { class: 'row-label', y: sumY + 4, 'text-anchor': 'end' });
+      const posT = L.s('text', { class: 'row-label', y: sumY + 4, 'text-anchor': 'start' });
+      const total = L.s('text', { class: 'total-num', x: W - 4, y: sumY + 5, 'text-anchor': 'end' });
+      sumG.append(barL, barR, tick, negT, posT, total);
+      g.append(sumG);
+      svg.append(g);
+      P[k] = { y0, rowsTop, meanLine, meanText, rows, sumY, barL, barR, tick, negT, posT, total, sumG };
+    });
+
+    const target = L.s('g', { class: 'handle', 'data-term-target': 'c' });
+    target.append(L.s('rect', { x: -14, y: 4, width: 28, height: axisY - 4, fill: 'transparent' }));
+    target.append(L.s('line', { class: 'target-line shape', y1: 18, y2: axisY }));
+    target.append(L.s('circle', { class: 'shape', cy: 14, r: 7, fill: '#243d32', stroke: '#fdfdf9', 'stroke-width': 2 }));
+    const targetText = L.s('text', { class: 'annot strong', y: 18, x: 12 });
+    target.append(targetText);
+    svg.append(target);
+    chart.append(svg);
+
+    const tip = L.svgTip(svg);
+    const toValue = cx => x.invert(cx - svg.getBoundingClientRect().left);
+    G = { W, x, svg, P, target, targetText, tip, drags: [], left, right };
+
+    SQUADS.forEach(k => Object.keys(P[k].rows).forEach(key => {
+      const i = Number(key), row = P[k].rows[i];
+      let start = null;
+      const showTip = () => tip.show(x(st.xs[k][i]), row.cy - 4, label(k, i) + ' · ' + S.fmt(st.xs[k][i]) + ' s');
+      G.drags.push(L.draggable(row.pt, {
+        label: 'Sprinter ' + label(k, i), min: D.min, max: D.max, step: 0.01, big: 0.1,
+        get: () => st.xs[k][i],
+        set: v => { st.xs[k][i] = v; update(); showTip(); },
+        text: v => S.fmt(v) + ' seconds, deviation ' + S.fmtSigned(v - ref(k)),
+        toValue,
+        disabled: () => st.stage === 0 || (st.hidden !== null),
+        onStart: () => { start = { v: st.xs[k][i], m: S.mean(st.xs[k]) }; },
+        onEnd: () => { if (start) onDotMoved(k, i, start); start = null; }
+      }));
+      row.pt.addEventListener('pointerenter', showTip);
+      row.pt.addEventListener('pointerleave', () => { if (document.activeElement !== row.pt) tip.hide(); });
+      row.pt.addEventListener('focus', showTip);
+      row.pt.addEventListener('blur', () => tip.hide());
+    }));
+    G.targetDrag = L.draggable(target, {
+      label: 'Fixed target time', min: D.min, max: D.max, step: 0.01, big: 0.1,
+      get: () => st.c,
+      set: v => { st.c = v; update(); },
+      text: v => S.fmt(v) + ' seconds',
+      toValue, disabled: () => st.mode !== 'fixed'
+    });
+    update();
+  }
+
+  function update() {
+    if (!G) return;
+    const x = G.x;
+    G.svg.classList.toggle('reveal', st.revealed);
+    const unit = G.x.pxPerUnit * 0.5;          // bars drawn at half the axis scale so long totals still fit
+    SQUADS.forEach(k => {
+      const P = G.P[k], xs = st.xs[k], m = S.mean(xs), r = ref(k);
+      P.meanLine.setAttribute('x1', x(m)); P.meanLine.setAttribute('x2', x(m));
+      P.meanLine.classList.toggle('faint', st.mode === 'fixed');
+      P.meanText.setAttribute('x', x(m) + 6);
+      P.meanText.textContent = 'x̄ = ' + S.fmt(m);
+      let neg = 0, pos = 0;
+      xs.forEach((v, i) => {
+        const row = P.rows[i], d = v - r, hid = isHidden(k, i);
+        if (d < 0) neg += d; else pos += d;
+        row.pt.style.display = hid ? 'none' : '';
+        row.pt.setAttribute('transform', 'translate(' + x(v).toFixed(1) + ',' + row.cy + ')');
+        const len = Math.abs(x(v) - x(r));
+        const showArrow = !hid && len > R + 5 && Math.abs(d) >= 0.005;
+        row.arrow.style.display = showArrow ? '' : 'none';
+        if (showArrow) {
+          const dir = d < 0 ? -1 : 1;
+          row.arrow.setAttribute('x1', x(r));
+          row.arrow.setAttribute('x2', x(v) - dir * (R + 2));
+          row.arrow.setAttribute('stroke', d < 0 ? '#00806a' : '#b35a1f');
+          row.arrow.setAttribute('marker-end', 'url(#head-' + (d < 0 ? 'low' : 'high') + ')');
+        }
+        row.num.textContent = hid ? '?' : S.fmtSigned(d);
+        row.lab.textContent = hid ? label(k, i) + ' ?' : label(k, i);
+      });
+      const hideTotals = st.hidden && st.hidden.k === k;
+      // tug-of-war bars around the reference line: negative total to the left, positive to the right
+      const cx = x(r);
+      const nl = Math.max(0, Math.min(cx - G.left - 44, -neg * unit)), pl = Math.max(0, Math.min(G.right - cx - 44, pos * unit));
+      P.tick.setAttribute('x1', cx); P.tick.setAttribute('x2', cx);
+      P.barL.setAttribute('x', cx - nl); P.barL.setAttribute('width', nl);
+      P.barR.setAttribute('x', cx); P.barR.setAttribute('width', pl);
+      P.negT.setAttribute('x', cx - nl - 5); P.negT.textContent = S.fmt(neg);
+      P.posT.setAttribute('x', cx + pl + 5); P.posT.textContent = S.fmtSigned(pos);
+      [P.barL, P.barR, P.tick, P.negT, P.posT].forEach(e => { e.style.display = hideTotals ? 'none' : ''; });
+      P.total.textContent = hideTotals ? 'Σ = ?' : 'Σ = ' + S.fmt(neg + pos);
+    });
+    G.target.style.display = st.mode === 'fixed' ? '' : 'none';
+    G.target.setAttribute('transform', 'translate(' + x(st.c).toFixed(1) + ',0)');
+    G.targetText.textContent = 'target ' + S.fmt(st.c) + ' s';
+    G.targetText.setAttribute('text-anchor', x(st.c) > G.W - 120 ? 'end' : 'start');
+    G.targetText.setAttribute('x', x(st.c) > G.W - 120 ? -12 : 12);
+    G.drags.forEach(d => d.sync());
+    G.targetDrag.sync();
+    L.$$('.dev-legend').forEach(e => { e.hidden = !st.revealed; });
+
+    // table, text alternative, live maths
+    const body = L.$('#table-body');
+    body.textContent = '';
+    SQUADS.forEach(k => ROWS[k].forEach(i => {
+      const hid = isHidden(k, i);
+      body.append(L.h('tr', null, L.h('td', null, label(k, i)), L.h('td', null, hid ? '?' : S.fmt(st.xs[k][i])),
+        L.h('td', null, (!st.revealed || hid) ? '—' : S.fmtSigned(st.xs[k][i] - ref(k)))));
+    }));
+    const tot = k => S.sumSignedFrom(st.xs[k], ref(k));
+    const refText = st.mode === 'mean' ? 'each squad’s own mean' : 'a fixed target of ' + S.fmt(st.c) + ' s';
+    L.$('#chart-desc').textContent = 'Squad A times: ' + st.xs.A.map(v => S.fmt(v)).join(', ') + ' (mean ' + S.fmt(S.mean(st.xs.A)) + '). Squad B times: ' +
+      st.xs.B.map((v, i) => isHidden('B', i) ? 'unknown' : S.fmt(v)).join(', ') + ' (mean ' + S.fmt(S.mean(st.xs.B)) + ').' +
+      (st.revealed ? ' Distances are measured from ' + refText + '. Totals: squad A ' + S.fmt(tot('A')) + ', squad B ' + (st.hidden ? 'hidden' : S.fmt(tot('B'))) + '.' : '');
+
+    const devs = k => st.xs[k].map((v, i) => isHidden(k, i) ? '?' : S.fmtSigned(v - S.mean(st.xs[k])));
+    L.$('#live-d').textContent = 'Now, squad A: d = ' + devs('A').join(', ');
+    L.$('#live-sum').textContent = 'Now: squad A ' + devs('A').map(d => '(' + d + ')').join(' + ') + ' = ' + S.fmt(S.sum(S.deviations(st.xs.A))) +
+      '; squad B ' + (st.hidden ? '= 0.00 (the hidden deviation makes it so)' : '= ' + S.fmt(S.sum(S.deviations(st.xs.B))));
+    if (st.mode === 'fixed' && st.t2) renderT2();
+  }
+
+  /* ---------------- step 1: prediction ---------------- */
+  pred = L.prediction(L.$('#p0-predict'), {
+    question: 'Which squad will get the larger total?',
+    options: [
+      { id: 'A', label: 'Squad A (the tighter squad)' },
+      { id: 'B', label: 'Squad B (the more spread-out squad)' },
+      { id: 'same', label: 'Both totals will be the same' }
+    ],
+    reason: true,
+    onLock: (v, reason) => { st.pred = v; st.reason = reason; L.$('#reveal').hidden = false; L.$('#reveal').focus(); }
+  });
+
+  function reveal(withFeedback) {
+    st.revealed = true;
+    L.$('#reveal').hidden = true;
+    update();
+    if (!withFeedback) return;
+    pred.reveal('same');
+    const fb = L.$('#p0-feedback');
+    const text = {
+      B: [['strong', 'Both totals are 0.00.'], 'Expecting squad B to win is natural: its arrows are longer. But in each squad the negative distances exactly cancel the positive ones.'],
+      A: [['strong', 'Both totals are 0.00.'], 'Neither squad gets a larger total, however tight or spread out it is. The negative distances cancel the positive ones in both.'],
+      same: [['strong', 'Yes: both totals are 0.00.'], 'Did you expect them to be exactly zero? In both squads the negative distances cancel the positive ones.']
+    }[st.pred];
+    fb.className = 'feedback ' + (st.pred === 'same' ? 'good' : 'try');
+    L.rich(fb, text.concat([' Next, try to break that zero.']));
+  }
+  L.$('#reveal').addEventListener('click', () => reveal(true));
+
+  /* ---------------- step 2: experiment ---------------- */
+  function onDotMoved(k, i, start) {
+    const delta = st.xs[k][i] - start.v;
+    if (st.stage < 1 || Math.abs(delta) < 0.015 || st.mode !== 'mean' || st.t2) return;
+    const n = st.xs[k].length;
+    const fb = L.$('#t1-fb');
+    fb.className = 'feedback good';
+    L.rich(fb, [['strong', label(k, i) + ': ' + S.fmtSigned(delta) + ' s. Squad ' + k + '’s total is still ' + S.fmt(S.sum(S.deviations(st.xs[k]))) + '.'],
+      'Its own deviation changed by ' + S.fmtSigned(delta * (n - 1) / n, 3) + ' s, not the full ' + S.fmt(Math.abs(delta)) + ' s, because the squad mean moved too (' +
+      S.fmtSigned(delta / n, 3) + ' s). That shifted each of the other six deviations by ' + S.fmtSigned(-delta / n, 3) + ' s, which adds up to exactly the opposite change.']);
+    if (!st.t1) {
+      st.t1 = true;
+      L.setTask(L.$('#t1'), 'done');
+      L.setTask(L.$('#t2'), 'current');
+      L.$('#ref-mode').hidden = false;
+    }
+  }
+
+  L.$$('#ref-mode input').forEach(r => r.addEventListener('change', () => {
+    st.mode = r.value === 'fixed' && r.checked ? 'fixed' : L.$('#ref-mode input:checked').value;
+    if (st.mode === 'fixed' && !st.t2) {
+      st.t2 = true;
+      L.$('#to-t3').hidden = false;
+    }
+    update();
+    L.announce(st.mode === 'fixed' ? 'Distances are now measured from a fixed target time.' : 'Distances are measured from each squad’s mean.');
+  }));
+
+  function renderT2() {
+    const a = S.sumSignedFrom(st.xs.A, st.c), b = S.sumSignedFrom(st.xs.B, st.c);
+    const fb = L.$('#t2-fb');
+    const both0 = Math.abs(a) < 0.005 && Math.abs(b) < 0.005;
+    fb.className = 'feedback ' + (both0 ? 'good' : '');
+    const zeroK = Math.abs(a) < 0.005 ? 'A' : Math.abs(b) < 0.005 ? 'B' : null;
+    const otherK = zeroK === 'A' ? 'B' : 'A';
+    L.rich(fb, [['strong', 'From ' + S.fmt(st.c) + ' s: squad A ' + S.fmtSigned(a) + ', squad B ' + S.fmtSigned(b) + '.'],
+      both0 ? 'Both totals are back to 0.00: the target now sits on the squads’ shared mean.'
+        : zeroK ? 'Squad ' + zeroK + '’s total is 0.00 because the target sits exactly on its mean. Squad ' + otherK + '’s total is 7 × (its mean − ' + S.fmt(st.c) + ').'
+        : 'Each total equals 7 × (squad mean − ' + S.fmt(st.c) + '). Only a squad’s own mean gives 0.00. Try dragging the target line onto squad A’s mean, ' + S.fmt(S.mean(st.xs.A)) + ' s.']);
+  }
+
+  L.$('#to-t3').addEventListener('click', () => {
+    st.mode = 'mean';
+    L.$('#ref-mode input[value="mean"]').checked = true;
+    st.xs = { A: ORIG.A.slice(), B: ORIG.B.slice() };
+    st.hidden = { k: 'B', i: D.hiddenIndex };
+    L.$('#to-t3').hidden = true;
+    L.$('#ref-mode').hidden = true;
+    L.setTask(L.$('#t2'), 'done');
+    L.setTask(L.$('#t3'), 'current');
+    update();
+    L.announce('Times reset. Sprinter B2 is now hidden.');
+    L.$('#answer').focus();
+  });
+
+  L.$('#check-answer').addEventListener('click', checkAnswer);
+  L.$('#answer').addEventListener('keydown', e => { if (e.key === 'Enter') checkAnswer(); });
+  function checkAnswer() {
+    if (!st.hidden || st.t3) return;
+    const raw = L.$('#answer').value.trim().replace(/[−–]/g, '-').replace(',', '.');
+    const v = parseFloat(raw);
+    const fb = L.$('#t3-fb');
+    const devs = S.deviations(st.xs.B);
+    const target = devs[st.hidden.i];
+    const others = S.sum(devs) - target;
+    if (!isFinite(v)) { fb.className = 'feedback try'; L.rich(fb, ['Type a number such as −0.20 or +0.20.']); return; }
+    st.attempts++;
+    if (Math.abs(v - target) < 0.006) {
+      st.t3 = true;
+      st.hidden = null;
+      fb.className = 'feedback good';
+      L.rich(fb, [['strong', 'Yes: ' + S.fmtSigned(target) + ' s.'],
+        'The six known deviations add up to ' + S.fmtSigned(others) + ', so the seventh must be ' + S.fmtSigned(target) + ' to bring the total back to 0.00. Once six deviations are known, the seventh has no freedom left.']);
+      L.setTask(L.$('#t3'), 'done');
+      update();
+      return;
+    }
+    fb.className = 'feedback try';
+    if (Math.abs(v + target) < 0.006) L.rich(fb, [['strong', 'Close: check the sign.'], 'The six known deviations add up to ' + S.fmtSigned(others) + '. The missing one has to cancel that.']);
+    else if (Math.abs(v) < 0.006) L.rich(fb, [['strong', 'Not zero.'], 'Zero would work only if the other six already added up to zero. Add them up.']);
+    else L.rich(fb, [['strong', 'Not quite.'], st.attempts >= 2
+      ? 'Hint: the six deviations you can see add up to ' + S.fmtSigned(others) + '. All seven must add up to 0.00.'
+      : 'Hint: all seven deviations must add up to exactly 0.00. Add up the six you can see.']);
+  }
+
+  L.$('#reset-data').addEventListener('click', () => {
+    if (st.hidden) return;
+    st.xs = { A: ORIG.A.slice(), B: ORIG.B.slice() };
+    update();
+    L.announce('Times reset.');
+  });
+
+  /* ---------------- step 3: discover ---------------- */
+  function renderDiscover() {
+    const p = L.$('#d-pred');
+    if (!st.pred) return;
+    const names = { A: 'squad A', B: 'squad B', same: 'the same total for both' };
+    p.hidden = false;
+    p.textContent = 'You predicted ' + names[st.pred] + '.' + (st.reason ? ' You wrote: “' + st.reason + '” Would you change that reason now?' : '');
+  }
+
+  const steps = L.stepper({
+    root: L.$('#lab'),
+    onChange(i) {
+      st.stage = i;
+      if (i >= 1 && !st.revealed) reveal(false);
+      if (i === 2) { renderDiscover(); L.progress('deviations', 'explored'); }
+      update();
+    },
+    onFinish() {
+      L.$('#transfer').scrollIntoView({ behavior: L.reducedMotion() ? 'auto' : 'smooth' });
+      L.$('#transfer-title').focus({ preventScroll: true });
+    }
+  });
+
+  /* ---------------- transfer ---------------- */
+  L.quiz(L.$('#questions'), [
+    {
+      id: 'anx', context: 'Psychology',
+      prompt: 'A report compares anxiety scores in a therapy group and a waiting-list group: “The average deviation from the group mean was 0.0 in both groups, so the groups were equally variable.” What is the problem?',
+      options: [
+        { id: 'a', label: 'Nothing: equal average deviations mean equal variability.', feedback: 'The average signed deviation is 0 in every group, by definition. Two zeros say nothing about spread.' },
+        { id: 'b', label: 'The average signed deviation is always 0, so it cannot show anything about variability.', correct: true, feedback: 'Whatever the data, signed deviations from the mean cancel. The report needs a measure that does not cancel, such as a standard deviation.' },
+        { id: 'c', label: 'The groups must have had different means.', feedback: 'The means do not matter here. Each group’s deviations are measured from its own mean, and they cancel in both groups whatever those means are.' },
+        { id: 'd', label: 'The deviations should have been measured from the median.', feedback: 'From the median the total is not always zero, but it equals n × (mean − median), which reflects skew, not spread. It still would not measure variability.' }
+      ]
+    },
+    {
+      id: 'hr', context: 'Health',
+      prompt: 'In a resting heart-rate study, four participants’ deviations from the group mean are −6, +2, +9 and −3 beats per minute. A fifth participant’s value is missing. What is their deviation?',
+      options: [
+        { id: 'a', label: '−2', correct: true, feedback: 'The four known deviations add up to +2, so the fifth must be −2 for the total to be zero.' },
+        { id: 'b', label: '+2', feedback: 'Check the sign: the known deviations already add up to +2. The missing one has to cancel that.' },
+        { id: 'c', label: '0', feedback: 'Zero would work only if the other four already cancelled. They add up to +2.' },
+        { id: 'd', label: 'Cannot tell without the raw heart rates', feedback: 'You do not need the raw data. Deviations from the mean always add up to zero, so the missing one is fixed by the others.' }
+      ]
+    },
+    {
+      id: 'jump', context: 'Exercise science',
+      prompt: 'After a training block, every athlete in a squad jumps exactly 3 cm higher than before. What happens to each athlete’s deviation from the squad mean?',
+      options: [
+        { id: 'a', label: 'Each deviation grows by 3 cm.', feedback: 'The squad mean also rises by 3 cm, so the distance between each athlete and the mean does not change.' },
+        { id: 'b', label: 'Each deviation stays the same.', correct: true, feedback: 'Shifting every value by the same amount shifts the mean by that amount, so the deviations, and the spread, stay the same. A higher mean does not mean more variability.' },
+        { id: 'c', label: 'Each deviation shrinks by 3 cm.', feedback: 'Everyone and the mean moved up together; none of the distances shrank.' },
+        { id: 'd', label: 'All deviations become 0.', feedback: 'Deviations are all 0 only when everyone has the same value. Everyone moved by the same amount, so the differences between athletes remain.' }
+      ]
+    }
+  ], { onAllSolved: () => { L.progress('deviations', 'completed'); L.announce('All transfer questions answered correctly.'); } });
+
+  /* ---------------- bridge illustration ---------------- */
+  (function bridge() {
+    // The square's side equals the length of the "absolute" bar, so its area is the squared deviation.
+    const W = 420, u = 240, d = -0.38, len = u * Math.abs(d);
+    const yS = 22, yA = 58, top = 82, H = top + len + 8;
+    const svg = L.s('svg', { viewBox: '0 0 ' + W + ' ' + H, class: 'bridge-mini', role: 'img', 'aria-label': 'One deviation of minus 0.38 seconds shown three ways: as a signed arrow pointing left, as a distance of 0.38 without a sign, and as a square whose side is 0.38, with an area of about 0.14 square seconds.' });
+    svg.append(L.s('text', { x: 0, y: yS + 5, text: 'signed' }));
+    svg.append(L.s('line', { x1: 90 + len, x2: 97, y1: yS, y2: yS, stroke: '#00806a', 'stroke-width': 3 }));
+    svg.append(L.s('path', { d: 'M90 ' + yS + ' l9 -5 v10 z', fill: '#00806a' }));
+    svg.append(L.s('text', { x: 100 + len, y: yS + 5, text: S.fmtSigned(d) + ' s' }));
+    svg.append(L.s('text', { x: 0, y: yA + 5, text: 'no sign' }));
+    svg.append(L.s('line', { x1: 90, x2: 90 + len, y1: yA, y2: yA, stroke: '#52665b', 'stroke-width': 3 }));
+    svg.append(L.s('text', { x: 100 + len, y: yA + 5, text: S.fmt(-d) + ' s' }));
+    svg.append(L.s('text', { x: 0, y: top + len / 2 + 5, text: 'squared' }));
+    svg.append(L.s('rect', { x: 90, y: top, width: len, height: len, fill: '#e9f0e7', stroke: '#176e60' }));
+    svg.append(L.s('text', { x: 100 + len, y: top + len / 2 + 5, text: S.fmt(d * d) + ' s² (an area)' }));
+    L.$('#bridge-chart').append(svg);
+  })();
+
+  L.linkTerms(L.$('#math'), L.$('#chart'));
+  L.onResize(L.$('#chart'), build);
+  steps.go(0);
+})();
+</script>
+</body>
+</html>
