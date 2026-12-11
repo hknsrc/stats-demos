@@ -1,0 +1,8 @@
+{
+  "name": "stats-demos",
+  "private": true,
+  "description": "Interactive Research Methods Studio: static teaching demos and learning-pathway labs.",
+  "scripts": {
+    "test": "node --test \"tests/**/*.test.js\""
+  }
+}

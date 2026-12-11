@@ -1,0 +1,594 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Where is the balance point? · Mean · Understanding Data</title>
+<meta name="description" content="Interactive lab: predict and find the balance point of seven sprint times, and discover why the mean is sensitive to extreme values.">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='6' fill='%23f6f5ef'/%3E%3Cpath d='M5 15H27' stroke='%23769582' stroke-width='2'/%3E%3Cpath d='M16 16L20 25H12Z' fill='%23176e60'/%3E%3Ccircle cx='9' cy='12' r='2.4' fill='%232f5a4c'/%3E%3Ccircle cx='14' cy='12' r='2.4' fill='%232f5a4c'/%3E%3Ccircle cx='24' cy='12' r='2.4' fill='%23a4714d'/%3E%3C/svg%3E">
+<link rel="stylesheet" href="../../assets/lab.css">
+<style>
+  .beam { transition:transform .35s ease, transform-origin .35s ease; }
+  .bridge-rows text { font-size:13px; }
+</style>
+</head>
+<body>
+<a class="skip" href="#lab">Skip to the lab</a>
+<div class="shell">
+  <header class="topbar">
+    <a href="./index.html">← Understanding Data</a>
+    <span class="where">Module 1 of 6 · Mean</span>
+  </header>
+  <nav class="pathway" aria-label="Understanding Data modules">
+    <ol>
+      <li><a href="01-mean.html" aria-current="page"><span class="num">1</span>Mean</a></li>
+      <li><a href="02-deviations.html"><span class="num">2</span>Deviations</a></li>
+      <li><span class="mod"><span class="num">3</span>Sum of squares<span class="soon">In development</span></span></li>
+      <li><span class="mod"><span class="num">4</span>Variance<span class="soon">In development</span></span></li>
+      <li><span class="mod"><span class="num">5</span>Standard deviation<span class="soon">In development</span></span></li>
+      <li><span class="mod"><span class="num">6</span>z-scores<span class="soon">In development</span></span></li>
+    </ol>
+  </nav>
+
+  <main>
+    <section class="hero" aria-labelledby="page-title">
+      <p class="eyebrow">Understanding Data · Module 1</p>
+      <h1 id="page-title">Where is the balance point?</h1>
+      <p class="intro">A coach times seven sprinters over 20 metres and wants one number for the squad's typical time. Before any formula: where would you put that number?</p>
+      <a class="jump" href="#transfer">Already comfortable with the mean? Go straight to the transfer questions ↓</a>
+    </section>
+
+    <section class="module" id="lab" aria-label="Balance point lab">
+      <nav class="steps" aria-label="Lab steps">
+        <button type="button" data-step="0"><span class="step-num">1.</span>Problem &amp; prediction</button>
+        <button type="button" data-step="1"><span class="step-num">2.</span>Experiment</button>
+        <button type="button" data-step="2"><span class="step-num">3.</span>Discover</button>
+      </nav>
+      <div class="workspace">
+        <div class="figure-pane">
+          <div class="toolbar">
+            <span class="chip" id="beam-status">Beam on its supports</span>
+            <button type="button" class="btn small" id="follow" aria-pressed="false" hidden>Triangle follows the balance point</button>
+            <button type="button" class="btn small" id="median-toggle" aria-pressed="false" data-from="1" hidden>Show the middle time (median)</button>
+            <button type="button" class="btn small" id="reset-data" data-from="1" hidden>Reset times</button>
+          </div>
+          <figure>
+            <figcaption id="chart-title">Seven 20-m sprint times resting on a beam</figcaption>
+            <div class="chart" id="chart"></div>
+            <p class="sr-only" id="chart-desc"></p>
+            <div class="legend">
+              <span><i class="key dot" aria-hidden="true"></i>One sprinter (all equal weight)</span>
+              <span><i class="key tri" aria-hidden="true"></i>Fulcrum</span>
+              <span id="legend-guess" hidden><i class="key ref" aria-hidden="true" style="border-left-color:var(--copper)"></i>Your guess</span>
+              <span id="legend-median" hidden><i class="key diamond" aria-hidden="true"></i>Middle time (median)</span>
+              <span data-from="2" hidden><i class="key tri" aria-hidden="true" style="border-bottom-color:var(--ink);transform:scale(.8)"></i>Mean (x̄)</span>
+            </div>
+            <details class="table-view">
+              <summary>Show the times as a table</summary>
+              <div class="table-scroll"><table class="data">
+                <thead><tr><th scope="col">Sprinter</th><th scope="col">Time (s)</th></tr></thead>
+                <tbody id="table-body"></tbody>
+              </table></div>
+            </details>
+          </figure>
+        </div>
+
+        <section class="side" aria-label="Lab guide">
+          <!-- Step 1: problem and prediction -->
+          <div data-panel="0">
+            <h2 tabindex="-1">Find the typical time</h2>
+            <p>Each dot is one sprinter's time. Picture the dots as equal weights resting on a beam, with a fulcrum underneath.</p>
+            <div class="predict">
+              <p class="label">Your prediction</p>
+              <p><strong>Where would the beam balance?</strong> Drag the green triangle to that spot. (Keyboard: Tab to the triangle, then ← →.)</p>
+              <div class="metric"><span>Your triangle is at</span><output id="guess-out">—</output></div>
+              <label class="reason-label" for="reason">Why there? (optional, stays on this page)</label>
+              <textarea id="reason" class="reason" rows="2" placeholder="One sentence is enough"></textarea>
+              <div class="actions">
+                <button type="button" class="btn primary" id="lock">Lock in my prediction</button>
+                <button type="button" class="btn" id="release" hidden>Remove the supports</button>
+              </div>
+              <p class="your-pick" id="locked-note" hidden></p>
+              <div class="feedback" id="p0-feedback" role="status" aria-live="polite"></div>
+            </div>
+          </div>
+
+          <!-- Step 2: experiment -->
+          <div data-panel="1" hidden>
+            <h2 tabindex="-1">Experiment</h2>
+            <p class="muted">Three short investigations. Each one opens the next.</p>
+            <ol class="tasks">
+              <li class="task current" id="t1">
+                <p class="task-title">Balance the beam</p>
+                <div class="task-body">
+                  <p>Move the triangle until the beam is level.</p>
+                  <div class="feedback" id="t1-fb" role="status" aria-live="polite"></div>
+                </div>
+              </li>
+              <li class="task todo" id="t2">
+                <p class="task-title">Move one sprinter</p>
+                <div class="task-body">
+                  <p>The triangle now follows the balance point. Drag any dot (or Tab to it and use ← →). How far does the balance point move?</p>
+                  <div class="feedback" id="t2-fb" role="status" aria-live="polite"></div>
+                </div>
+              </li>
+              <li class="task todo" id="t3">
+                <p class="task-title">An extreme time</p>
+                <div class="task-body">
+                  <div id="t3-predict"></div>
+                  <div class="actions"><button type="button" class="btn primary" id="slip" hidden>Let the slowest sprinter slip</button></div>
+                  <div class="feedback" id="t3-fb" role="status" aria-live="polite"></div>
+                </div>
+              </li>
+            </ol>
+            <div class="metrics">
+              <div class="metric"><span>Triangle at</span><output id="f-out">—</output></div>
+              <div class="metric" id="mean-row" hidden><span>Balance point (mean)</span><output id="m-mean">—</output></div>
+              <div class="metric" id="median-row" hidden><span>Middle time (median)</span><output id="m-median">—</output></div>
+            </div>
+          </div>
+
+          <!-- Step 3: discover -->
+          <div data-panel="2" class="discover" hidden>
+            <h2 tabindex="-1">The mean is the balance point</h2>
+            <ol>
+              <li><b>Distances balance.</b> For the original seven times, the beam is level only at the mean, <span id="d-mean0"></span> s. There, the distances of the faster sprinters on the left exactly offset the distances of the slower sprinters on the right.</li>
+              <li><b>Every value pulls.</b> Change one time, and the mean moves by that change ÷ n. <span id="d-slip"></span></li>
+              <li><b>The middle value is different.</b> The median (<span id="d-median0"></span> s for the original times) depends only on order, so one extreme time hardly moves it.</li>
+            </ol>
+            <p class="your-pick" id="d-pred" hidden></p>
+            <div class="callout"><b>Watch out.</b> The mean need not be a time anyone actually ran, and it is not "the value half the squad is below" (that is the median). When a few values are extreme, the mean and the median tell different stories, and it is often worth reporting both.</div>
+          </div>
+
+          <div class="nav-buttons">
+            <button type="button" class="btn" data-back>← Back</button>
+            <button type="button" class="btn primary" data-next>Next →</button>
+          </div>
+        </section>
+      </div>
+
+      <div class="math-wrap" data-from="2" hidden>
+        <details class="math" id="math">
+          <summary>Explore the Mathematics <span class="optional">optional</span></summary>
+          <div class="math-body">
+            <div>
+              <h3>The formula</h3>
+              <div class="formula"><span class="term" data-term="mean" aria-label="x bar, the mean">x̄</span> = (<span class="term" data-term="xi" aria-label="the times x 1 to x n">x₁ + x₂ + ⋯ + xₙ</span>) ÷ <span class="term" data-term="n" aria-label="n, the number of sprinters">n</span></div>
+              <p>Add every time, then share the total equally among the n sprinters.</p>
+              <p class="live" id="live-mean"></p>
+            </div>
+            <div>
+              <h3>Why it balances</h3>
+              <div class="formula">Σ(<span class="term" data-term="xi" aria-label="each time x i">xᵢ</span> − <span class="term" data-term="c" aria-label="c, the fulcrum position">c</span>) = <span class="term" data-term="n" aria-label="n">n</span>·(<span class="term" data-term="mean" aria-label="x bar">x̄</span> − <span class="term" data-term="c" aria-label="c">c</span>)</div>
+              <p>Measured from any point c, the signed distances add up to n·(x̄ − c). That is zero only when c = x̄: the beam is level at the mean and nowhere else.</p>
+              <p class="live" id="live-balance"></p>
+            </div>
+            <div>
+              <h3>Why one value matters</h3>
+              <div class="formula">change in x̄ = Δ ÷ n</div>
+              <p>If one time changes by Δ, the total changes by Δ, so the mean changes by Δ ÷ n. A 0.7-second slip in a squad of 7 moves the mean 0.1 s; in a squad of 70 it would move it only 0.01 s.</p>
+              <p class="math-hint">Hover over or Tab to a dotted symbol to see it in the chart above. (Physics aside: on a weightless beam with equal weights, the turning effect about c is proportional to Σ(xᵢ − c).)</p>
+            </div>
+          </div>
+        </details>
+      </div>
+    </section>
+
+    <noscript><p class="callout">This lab needs JavaScript to draw the chart and run the experiments. The transfer questions also need it.</p></noscript>
+
+    <section class="section" id="transfer" aria-labelledby="transfer-title">
+      <div class="section-head">
+        <div>
+          <p class="eyebrow">Transfer your understanding</p>
+          <h2 id="transfer-title" tabindex="-1">Same idea, new situations</h2>
+          <p>Pick an answer and check it. Every option has its own explanation, right or wrong.</p>
+        </div>
+      </div>
+      <div class="questions" id="questions"></div>
+    </section>
+
+    <section class="bridge" aria-labelledby="bridge-title">
+      <div>
+        <p class="eyebrow">What the mean cannot tell you</p>
+        <h2 id="bridge-title">Same balance point, different squads</h2>
+        <p>Both squads below balance at 3.33 s, yet squad B's times are far more spread out. The mean alone cannot tell them apart. To describe consistency, we need to look at how far each sprinter sits from the balance point.</p>
+        <a class="next-link" href="02-deviations.html">Module 2 · Deviations →</a>
+      </div>
+      <div id="bridge-chart"></div>
+    </section>
+  </main>
+
+  <footer class="site">
+    <span>Statistics Through Intuition · Interactive Research Methods Studio · Hakan Sarac</span>
+    <span>Illustrative data for teaching. Your predictions and progress stay in this browser.</span>
+  </footer>
+</div>
+
+<script src="../../assets/stats.js"></script>
+<script src="../../assets/lab.js"></script>
+<script src="data.js"></script>
+<script>
+(() => {
+  'use strict';
+  const S = window.LabStats, L = window.Lab, D = window.UD_DATA.mean;
+  const N = D.times.length;
+  const MEAN0 = S.mean(D.times), MEDIAN0 = S.median(D.times);
+  const R = 8;      // dot radius (px)
+  const K = 15;     // tilt in degrees per second of total imbalance
+  const st = {
+    xs: D.times.slice(), f: D.fulcrumStart, supported: true, released: false, follow: false,
+    showMedian: false, stage: 0, guess: null, reason: '', locked: false,
+    t1: false, t2: false, t3: false, slipPred: null, slip: null
+  };
+  let G = null;
+  let t3Pred = null;
+  L.progress('mean', 'visited');
+
+  const isLevel = () => !st.supported && Math.abs(S.mean(st.xs) - st.f) < 0.005;
+  function status() {
+    if (st.supported) return { key: 'supported', chip: 'Beam on its supports', text: 'the beam rests on its supports' };
+    const d = S.mean(st.xs) - st.f;
+    if (Math.abs(d) < 0.005) return { key: 'level', chip: 'Level', text: 'the beam is level' };
+    return d > 0 ? { key: 'right', chip: 'Tips to the right', text: 'the beam tips to the right' }
+                 : { key: 'left', chip: 'Tips to the left', text: 'the beam tips to the left' };
+  }
+
+  /* ---------------- chart ---------------- */
+  function build(W) {
+    const chart = L.$('#chart');
+    chart.textContent = '';
+    const left = 24, right = W - 24;
+    const x = L.scale(D.min, D.max, left + 10, right - 10);
+    const beamY = 112, beamH = 8, groundY = 184, axisY = 226;
+    const axisOpts = { from: D.min, to: D.max, tick: 0.1, labelSteps: [0.1, 0.2, 0.5], minLabelPx: 36, title: '20-m sprint time (seconds)', leftHint: '← faster', rightHint: 'slower →' };
+    const H = axisY + L.axisHeight(x, axisOpts) + 8;
+    const plankL = x(D.min) - 8, plankR = x(D.max) + 8;
+    const svg = L.s('svg', { width: W, height: H, viewBox: '0 0 ' + W + ' ' + H, role: 'group', 'aria-labelledby': 'chart-title', 'aria-describedby': 'chart-desc' });
+
+    svg.append(L.s('line', { x1: left, x2: right, y1: groundY, y2: groundY, stroke: '#cdd6cb', 'stroke-width': 2 }));
+    svg.append(L.axis(x, axisY, axisOpts));
+    svg.append(L.s('text', { class: 'annot strong', x: left, y: 18, 'data-term-target': 'n', text: 'n = ' + N + ' sprinters' }));
+
+    const supports = L.s('g', { 'aria-hidden': 'true' });
+    [plankL + 16, plankR - 16].forEach(px => supports.append(L.s('rect', { x: px - 4, y: beamY + beamH / 2, width: 8, height: groundY - beamY - beamH / 2, fill: '#c3cdc0' })));
+    svg.append(supports);
+
+    const guessMark = L.s('line', { y1: axisY - 12, y2: axisY + 9, stroke: '#90522f', 'stroke-width': 2.5, 'stroke-dasharray': '3 2', 'aria-hidden': 'true' });
+    const medianMark = L.s('rect', { x: -5.5, y: -5.5, width: 11, height: 11, fill: '#fdfdf9', stroke: '#6f8077', 'stroke-width': 2, 'data-term-target': 'median', 'aria-hidden': 'true' });
+    const meanMark = L.s('path', { d: 'M0 -12 L7 0 L-7 0 Z', fill: '#243d32', class: 'shape', 'data-term-target': 'mean', 'aria-hidden': 'true' });
+    svg.append(guessMark, medianMark, meanMark);
+
+    const beam = L.s('g', { class: 'beam' });
+    beam.append(L.s('rect', { x: plankL, y: beamY - beamH / 2, width: plankR - plankL, height: beamH, rx: 3, fill: '#d3dcd1', stroke: '#9fb0a2' }));
+    const dots = st.xs.map(() => {
+      const g = L.s('g', { class: 'pt', 'data-term-target': 'xi n' });
+      g.append(L.s('circle', { class: 'hit', r: 15 }), L.s('circle', { class: 'dot', r: R }));
+      beam.append(g);
+      return g;
+    });
+    svg.append(beam);
+
+    const ful = L.s('g', { class: 'handle', 'data-term-target': 'c' });
+    ful.append(L.s('rect', { x: -24, y: beamY, width: 48, height: groundY - beamY + 26, fill: 'transparent' }));
+    ful.append(L.s('path', { class: 'shape', d: 'M0 ' + (beamY + beamH / 2) + ' L18 ' + groundY + ' L-18 ' + groundY + ' Z', fill: '#176e60', stroke: '#fdfdf9', 'stroke-width': 2 }));
+    const fulLabel = L.s('text', { class: 'annot strong', y: groundY + 17, 'text-anchor': 'middle' });
+    ful.append(fulLabel);
+    svg.append(ful);
+    chart.append(svg);
+    const tip = L.svgTip(svg);
+    const toValue = cx => x.invert(cx - svg.getBoundingClientRect().left);
+
+    G = { W, x, beamY, beamH, groundY, axisY, plankL, plankR, svg, beam, dots, ful, fulLabel, supports, guessMark, medianMark, meanMark, tip, dotDrags: [] };
+
+    const showTip = i => {
+      const g = dots[i];
+      tip.show(Number(g.dataset.px), Number(g.dataset.py) - 6, 'Sprinter ' + (i + 1) + ' · ' + S.fmt(st.xs[i]) + ' s');
+    };
+    dots.forEach((g, i) => {
+      let start = null;
+      G.dotDrags.push(L.draggable(g, {
+        label: 'Sprinter ' + (i + 1), min: D.min, max: D.max, step: 0.01, big: 0.1,
+        get: () => st.xs[i],
+        set: v => { st.xs[i] = v; update(); showTip(i); },
+        text: v => S.fmt(v) + ' seconds',
+        toValue, disabled: () => st.stage === 0,
+        onStart: () => { start = { v: st.xs[i], m: S.mean(st.xs) }; },
+        onEnd: () => { if (start) onDotMoved(i, start); start = null; }
+      }));
+      g.addEventListener('pointerenter', () => showTip(i));
+      g.addEventListener('pointerleave', () => { if (document.activeElement !== g) tip.hide(); });
+      g.addEventListener('focus', () => showTip(i));
+      g.addEventListener('blur', () => tip.hide());
+    });
+    G.fulDrag = L.draggable(ful, {
+      label: 'Fulcrum (green triangle) position', min: D.min, max: D.max, step: 0.01, big: 0.1,
+      get: () => st.f,
+      set: v => { if (st.follow) setFollow(false); st.f = v; update(); },
+      text: v => S.fmt(v) + ' seconds; ' + status().text,
+      toValue, disabled: () => st.locked && st.supported,
+      onEnd: onFulcrumMoved
+    });
+    update();
+  }
+
+  function update() {
+    if (!G) return;
+    const x = G.x, m = S.mean(st.xs), md = S.median(st.xs);
+    if (st.follow) st.f = m;
+
+    // stack dots that would overlap
+    const order = st.xs.map((v, i) => ({ v, i })).sort((a, b) => a.v - b.v || a.i - b.i);
+    const levels = [];
+    order.forEach(o => {
+      const px = x(o.v);
+      let lv = 0;
+      while (levels[lv] && levels[lv].some(p => Math.abs(p - px) < 2 * R + 1)) lv++;
+      (levels[lv] = levels[lv] || []).push(px);
+      const py = G.beamY - G.beamH / 2 - R - 1 - lv * (2 * R + 2);
+      const g = G.dots[o.i];
+      g.setAttribute('transform', 'translate(' + px.toFixed(1) + ',' + py.toFixed(1) + ')');
+      g.dataset.px = px; g.dataset.py = py;
+    });
+
+    // tilt: proportional to the total signed distance from the fulcrum, until an end touches the ground
+    const info = status();
+    let angle = 0;
+    if (info.key === 'left' || info.key === 'right') {
+      const fx = x(st.f), imbalance = st.xs.length * (m - st.f);
+      const drop = G.groundY - G.beamY - G.beamH / 2 - 1;
+      const arm = imbalance > 0 ? G.plankR - fx : fx - G.plankL;
+      const maxA = Math.asin(Math.min(1, drop / Math.max(arm, drop))) * 180 / Math.PI;
+      angle = Math.sign(imbalance) * Math.min(maxA, Math.abs(imbalance) * K);
+    }
+    G.beam.style.transformOrigin = x(st.f).toFixed(1) + 'px ' + G.beamY + 'px';
+    G.beam.style.transform = 'rotate(' + angle.toFixed(2) + 'deg)';
+    G.supports.style.display = st.supported ? '' : 'none';
+    G.ful.setAttribute('transform', 'translate(' + x(st.f).toFixed(1) + ',0)');
+    G.fulLabel.textContent = S.fmt(st.f) + ' s';
+    G.fulDrag.sync();
+    G.dotDrags.forEach(d => d.sync());
+
+    const showGuess = st.guess !== null;
+    G.guessMark.setAttribute('visibility', showGuess ? 'visible' : 'hidden');
+    if (showGuess) { G.guessMark.setAttribute('x1', x(st.guess)); G.guessMark.setAttribute('x2', x(st.guess)); }
+    G.medianMark.setAttribute('visibility', st.showMedian ? 'visible' : 'hidden');
+    G.medianMark.setAttribute('transform', 'translate(' + x(md).toFixed(1) + ',' + G.axisY + ') rotate(45)');
+    G.meanMark.setAttribute('visibility', st.stage >= 2 ? 'visible' : 'hidden');
+    G.meanMark.setAttribute('transform', 'translate(' + x(m).toFixed(1) + ',' + G.axisY + ')');
+
+    // side panel and text alternatives
+    const chip = L.$('#beam-status');
+    chip.textContent = info.chip;
+    chip.className = 'chip' + (info.key === 'level' ? ' good' : info.key === 'supported' ? '' : ' warn');
+    L.$('#guess-out').textContent = S.fmt(st.f) + ' s';
+    L.$('#f-out').textContent = S.fmt(st.f) + ' s';
+    L.$('#m-mean').textContent = S.fmt(m) + ' s';
+    L.$('#m-median').textContent = S.fmt(md) + ' s';
+    L.$('#mean-row').hidden = !st.t1;
+    L.$('#median-row').hidden = !st.showMedian;
+    L.$('#legend-median').hidden = !st.showMedian;
+    L.$('#legend-guess').hidden = !showGuess;
+    L.$('#median-toggle').setAttribute('aria-pressed', String(st.showMedian));
+    const body = L.$('#table-body');
+    body.textContent = '';
+    st.xs.forEach((v, i) => body.append(L.h('tr', null, L.h('td', null, 'Sprinter ' + (i + 1)), L.h('td', null, S.fmt(v)))));
+    body.append(L.h('tr', null, L.h('th', { scope: 'row' }, 'Mean'), L.h('td', null, S.fmt(m, 3))));
+    body.append(L.h('tr', null, L.h('th', { scope: 'row' }, 'Median'), L.h('td', null, S.fmt(md))));
+    L.$('#chart-desc').textContent = 'Seven sprint times in seconds: ' + st.xs.map(v => S.fmt(v)).join(', ') +
+      '. The fulcrum is at ' + S.fmt(st.f) + ' seconds and ' + info.text + '.';
+
+    const total = S.sum(st.xs);
+    L.$('#live-mean').textContent = 'Now: (' + st.xs.map(v => S.fmt(v)).join(' + ') + ') ÷ ' + st.xs.length + ' = ' + S.fmt(total) + ' ÷ ' + st.xs.length + ' = ' + S.fmt(m, 3) + ' s';
+    L.$('#live-balance').textContent = 'Now: c = ' + S.fmt(st.f) + ' s, so ' + st.xs.length + ' × (' + S.fmt(m, 3) + ' − ' + S.fmt(st.f) + ') = ' + S.fmtSigned(S.sumSignedFrom(st.xs, st.f), 3) + ' s';
+  }
+
+  /* ---------------- step 1: prediction ---------------- */
+  L.$('#lock').addEventListener('click', () => {
+    st.locked = true;
+    st.guess = S.round(st.f, 2);
+    st.reason = L.$('#reason').value.trim();
+    L.$('#reason').disabled = true;
+    L.$('#lock').hidden = true;
+    L.$('#release').hidden = false;
+    const note = L.$('#locked-note');
+    note.hidden = false;
+    note.textContent = 'Locked in: ' + S.fmt(st.guess) + ' s. Now remove the supports and see what the beam does.';
+    update();
+    L.$('#release').focus();
+  });
+
+  L.$('#release').addEventListener('click', () => {
+    st.supported = false;
+    st.released = true;
+    st.locked = false;
+    L.$('#release').hidden = true;
+    update();
+    const diff = st.guess - MEAN0;
+    const fb = L.$('#p0-feedback');
+    if (Math.abs(diff) < 0.005) {
+      fb.className = 'feedback good';
+      L.rich(fb, [['strong', 'Spot on: the beam stays level.'], 'You found the balance point, ' + S.fmt(MEAN0) + ' s. In the Experiment step you will find out what moves it.']);
+    } else {
+      const parts = [['strong', 'The beam tips to the ' + (diff < 0 ? 'right.' : 'left.')]];
+      parts.push(diff < 0
+        ? 'Your triangle is at ' + S.fmt(st.guess) + ' s. More of the pull sits to its right: the two slower sprinters are far away from it, and distance counts, not just the number of dots.'
+        : 'Your triangle is at ' + S.fmt(st.guess) + ' s. The faster sprinters on its left, together, pull harder than the slower ones on its right.');
+      if (Math.abs(st.guess - MEDIAN0) < 0.005) parts.push(' You chose the middle sprinter, which many people do. The middle splits the dots by count; balance depends on distances.');
+      parts.push(' In the Experiment step you will find the exact balance point.');
+      fb.className = 'feedback try';
+      L.rich(fb, parts);
+    }
+  });
+
+  /* ---------------- step 2: experiment ---------------- */
+  function setFollow(on) {
+    st.follow = on;
+    L.$('#follow').setAttribute('aria-pressed', String(on));
+    if (on) update();
+  }
+  L.$('#follow').addEventListener('click', () => setFollow(!st.follow));
+  L.$('#median-toggle').addEventListener('click', () => { st.showMedian = !st.showMedian; update(); });
+  L.$('#reset-data').addEventListener('click', () => { st.xs = D.times.slice(); update(); L.announce('Times reset to the original squad.'); });
+
+  function onFulcrumMoved() {
+    if (st.stage >= 1 && !st.t1 && isLevel()) completeT1();
+  }
+
+  function completeT1() {
+    st.t1 = true;
+    const m = S.mean(st.xs), md = S.median(st.xs);
+    const fb = L.$('#t1-fb');
+    fb.className = 'feedback good';
+    L.rich(fb, [['strong', 'Level at ' + S.fmt(m) + ' s.'], 'This is the mean of the seven times. The middle sprinter ran ' + S.fmt(md) + ' s, so the balance point is not the middle time.']);
+    L.setTask(L.$('#t1'), 'done');
+    L.setTask(L.$('#t2'), 'current');
+    L.$('#follow').hidden = false;
+    setFollow(true);
+    update();
+  }
+
+  function onDotMoved(i, start) {
+    const delta = st.xs[i] - start.v;
+    if (!st.t1 || st.stage < 1 || Math.abs(delta) < 0.015) return;
+    const m1 = S.mean(st.xs), dm = m1 - start.m;
+    const fb = L.$('#t2-fb');
+    fb.className = 'feedback good';
+    L.rich(fb, [['strong', 'Sprinter ' + (i + 1) + ': ' + S.fmtSigned(delta) + ' s.'],
+      'The balance point moved ' + S.fmtSigned(dm, 3) + ' s, from ' + S.fmt(start.m, 3) + ' to ' + S.fmt(m1, 3) + ' s. That is ' + S.fmtSigned(delta) + ' ÷ ' + st.xs.length + ': each sprinter carries one-' + (st.xs.length === 7 ? 'seventh' : st.xs.length + 'th') + ' of the weight.']);
+    if (!st.t2) {
+      st.t2 = true;
+      L.setTask(L.$('#t2'), 'done');
+      L.setTask(L.$('#t3'), 'current');
+      startT3();
+    }
+  }
+
+  function startT3() {
+    t3Pred = L.prediction(L.$('#t3-predict'), {
+      question: 'The slowest sprinter slips and runs 0.7 s slower. How far will the balance point move?',
+      options: [
+        { id: 'none', label: 'Not at all' },
+        { id: 'small', label: 'About 0.1 s' },
+        { id: 'half', label: 'About 0.35 s' },
+        { id: 'full', label: 'About 0.7 s' }
+      ],
+      onLock: v => { st.slipPred = v; L.$('#slip').hidden = false; L.$('#slip').focus(); }
+    });
+  }
+
+  L.$('#slip').addEventListener('click', () => {
+    let note = '';
+    let idx = st.xs.lastIndexOf(Math.max(...st.xs));
+    if (st.xs[idx] + D.slip > D.max + 1e-9) {
+      st.xs = D.times.slice();
+      idx = st.xs.lastIndexOf(Math.max(...st.xs));
+      note = 'The times were reset first, so the slip fits on the scale. ';
+    }
+    const m0 = S.mean(st.xs), md0 = S.median(st.xs), before = st.xs[idx];
+    st.xs[idx] = S.round(before + D.slip, 2);
+    const m1 = S.mean(st.xs), md1 = S.median(st.xs);
+    st.slip = { dm: m1 - m0, dmd: md1 - md0 };
+    st.showMedian = true;
+    st.t3 = true;
+    update();
+    L.$('#slip').hidden = true;
+    t3Pred.reveal('small');
+    const lead = { none: 'It does move. ', small: 'Yes. ', half: 'Less than that. ', full: 'Much less than that. ' }[st.slipPred] || '';
+    const fb = L.$('#t3-fb');
+    fb.className = 'feedback ' + (st.slipPred === 'small' ? 'good' : 'try');
+    L.rich(fb, [note, ['strong', lead + 'The balance point moved ' + S.fmtSigned(st.slip.dm) + ' s, from ' + S.fmt(m0) + ' to ' + S.fmt(m1) + ' s.'],
+      'The extra ' + S.fmt(D.slip, 1) + ' s is shared across all ' + st.xs.length + ' sprinters: ' + S.fmt(D.slip, 1) + ' ÷ ' + st.xs.length + ' = ' + S.fmt(D.slip / st.xs.length) + ' s. ',
+      Math.abs(st.slip.dmd) < 1e-9
+        ? 'The median stayed at ' + S.fmt(md1) + ' s: it only asks who is in the middle, not how far away the slowest time is.'
+        : 'The median moved ' + S.fmtSigned(st.slip.dmd) + ' s.']);
+    L.setTask(L.$('#t3'), 'done');
+  });
+
+  /* ---------------- step 3: discover ---------------- */
+  function renderDiscover() {
+    L.$('#d-mean0').textContent = S.fmt(MEAN0);
+    L.$('#d-median0').textContent = S.fmt(MEDIAN0);
+    L.$('#d-slip').textContent = st.slip
+      ? 'The 0.7-second slip moved it ' + S.fmt(st.slip.dm) + ' s.'
+      : 'A 0.7-second change in one of seven times moves the mean 0.10 s.';
+    const p = L.$('#d-pred');
+    if (st.guess !== null) {
+      p.hidden = false;
+      p.textContent = 'Your prediction was ' + S.fmt(st.guess) + ' s, ' + S.fmt(Math.abs(st.guess - MEAN0)) + ' s from the balance point.' +
+        (st.reason ? ' You wrote: “' + st.reason + '” Would you change that reason now?' : '');
+    }
+  }
+
+  /* ---------------- stepper ---------------- */
+  const steps = L.stepper({
+    root: L.$('#lab'),
+    onChange(i) {
+      st.stage = i;
+      if (i >= 1 && !st.released) { st.supported = false; st.released = true; st.locked = false; L.$('#release').hidden = true; }
+      if (i >= 1 && !st.t1 && isLevel()) completeT1();
+      if (i === 2) { renderDiscover(); L.progress('mean', 'explored'); }
+      update();
+    },
+    onFinish() {
+      L.$('#transfer').scrollIntoView({ behavior: L.reducedMotion() ? 'auto' : 'smooth' });
+      L.$('#transfer-title').focus({ preventScroll: true });
+    }
+  });
+
+  /* ---------------- transfer ---------------- */
+  L.quiz(L.$('#questions'), [
+    {
+      id: 'rt', context: 'Psychology',
+      prompt: 'Six participants do a reaction-time task. Five of them average 400 ms. The sixth is distracted and averages 1,400 ms. Which summary of the group does the sixth participant change more?',
+      options: [
+        { id: 'a', label: 'The mean', correct: true, feedback: 'The mean uses every value, so the extra 1,000 ms is shared across six people: the mean rises from 400 to about 567 ms. The median stays at 400 ms.' },
+        { id: 'b', label: 'The median', feedback: 'The median only looks at the middle of the ordered values. One person at the far end does not change who is in the middle, so the median stays at 400 ms.' },
+        { id: 'c', label: 'Both change by the same amount', feedback: 'They respond differently: the mean uses distances, the median uses order. Here the mean rises by about 167 ms and the median does not move.' },
+        { id: 'd', label: 'Neither: one person cannot change a group summary', feedback: 'That is true for the median here, but not for the mean. The mean shares every distance among all values: it rises from 400 to about 567 ms.' }
+      ]
+    },
+    {
+      id: 'steps', context: 'Physical activity',
+      prompt: 'A walking group of five people averages 8,000 steps a day. A new member who walks exactly 8,000 steps a day joins. What happens to the group mean?',
+      options: [
+        { id: 'a', label: 'It goes up', feedback: 'The total goes up, but so does n. A value exactly at the mean adds no pull either way: (5 × 8,000 + 8,000) ÷ 6 = 8,000.' },
+        { id: 'b', label: 'It stays the same', correct: true, feedback: 'A value sitting exactly on the balance point has zero distance from it, so it cannot tip the beam. The mean stays at 8,000.' },
+        { id: 'c', label: 'It goes down', feedback: 'Dividing by a larger n lowers the mean only if the new value is below the mean. This one is exactly at the mean.' },
+        { id: 'd', label: 'You cannot tell without each person’s step count', feedback: 'You do not need the individual values: the total is 5 × 8,000 = 40,000; adding 8,000 gives 48,000, and 48,000 ÷ 6 = 8,000.' }
+      ]
+    },
+    {
+      id: 'always', context: 'Any data set',
+      prompt: 'Which statement about the mean is true for every data set?',
+      options: [
+        { id: 'a', label: 'Half of the values are above it and half are below it.', feedback: 'That describes the median. In the sprint data, four of seven sprinters were faster than the mean of 3.30 s and only two were slower.' },
+        { id: 'b', label: 'The distances above it exactly balance the distances below it.', correct: true, feedback: 'That is the balance property: the signed distances from the mean add up to zero, whatever the shape of the data.' },
+        { id: 'c', label: 'It is one of the observed values.', feedback: 'Not necessarily. Five families with 1, 2, 2, 3 and 4 children have a mean of 2.4 children, a value no family has.' },
+        { id: 'd', label: 'It is the most common value.', feedback: 'The most common value is the mode. The mean can sit where no value occurs at all.' }
+      ]
+    }
+  ], { onAllSolved: () => { L.progress('mean', 'completed'); L.announce('All transfer questions answered correctly.'); } });
+
+  /* ---------------- bridge: two squads with the same mean ---------------- */
+  (function bridge() {
+    const B = window.UD_DATA.deviations, W = 420, H = 150;
+    const x = L.scale(2.9, 3.8, 70, W - 16);
+    const svg = L.s('svg', { viewBox: '0 0 ' + W + ' ' + H, role: 'img', 'aria-label': 'Squad A times cluster tightly around 3.33 seconds; squad B times spread from about 2.95 to 3.57 seconds. Both means are 3.33 seconds.', class: 'bridge-rows' });
+    [['Squad A', B.squadA, 44], ['Squad B', B.squadB, 96]].forEach(([name, xs, y]) => {
+      svg.append(L.s('line', { x1: x(2.9), x2: x(3.8), y1: y, y2: y, stroke: '#d9dfd4' }));
+      svg.append(L.s('text', { x: 0, y: y + 4, fill: '#243d32', 'font-weight': 650, text: name }));
+      xs.forEach(v => svg.append(L.s('circle', { cx: x(v), cy: y - 8, r: 6, fill: '#2f5a4c', stroke: '#fdfdf9', 'stroke-width': 1.5 })));
+    });
+    svg.append(L.s('line', { x1: x(3.33), x2: x(3.33), y1: 18, y2: 112, stroke: '#243d32', 'stroke-dasharray': '4 3' }));
+    svg.append(L.s('text', { x: x(3.33), y: 12, 'text-anchor': 'middle', fill: '#243d32', text: 'mean 3.33 s' }));
+    [3.0, 3.2, 3.4, 3.6, 3.8].forEach(v => svg.append(L.s('text', { x: x(v), y: 134, 'text-anchor': 'middle', fill: '#52665b', text: S.fmt(v, 1) })));
+    L.$('#bridge-chart').append(svg);
+  })();
+
+  L.linkTerms(L.$('#math'), L.$('#chart'));
+  L.onResize(L.$('#chart'), build);
+  steps.go(0);
+})();
+</script>
+</body>
+</html>
